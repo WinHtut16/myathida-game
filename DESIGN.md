@@ -34,6 +34,11 @@ Minimum touch target `--tap-min` (44px) on anything tappable on mobile.
   `--sidebar-w-collapsed` (68px) collapsed. Grouped nav items with uppercase
   group labels (`--text-2xs`, `--tracking-caps`). Active item = tinted
   background (`--color-primary-soft`) + 3px left rail in `--color-primary`.
+- **CueX Billiards only:** the sidebar and bottom nav are the brand navy
+  (`--color-primary-dark`) with light text. Active item = white text, 3px
+  left rail and icon in `--color-accent` gold (bottom nav: gold icon and
+  label). Focus rings on that surface are gold too. Topbar and More sheet
+  stay white.
 - **Mobile (<768px):** fixed bottom nav, `--bottomnav-h` + safe-area inset.
   Max 5 tabs: 4 primary destinations + a **More** tab. More opens a bottom
   sheet holding everything else (settings, staff, export, audit, account,
@@ -161,6 +166,9 @@ UI. Sizes: 16px inline/button, 18–20px nav, 28px empty-state tile.
   app, selected by `data-app` on `<html>`.
 - Accent color marks primary actions, current selection, and state
   indicators only — never decoration.
+- CueX gold never appears as text or an icon on a light surface (2.3:1). Use
+  it on navy, or as a fill under navy text. It is not a status color: amber
+  `--color-warning` still means "needs attention".
 - Body text must clear 4.5:1 against its surface. If it's close, darken the
   text — do not lighten the surface to compensate.
 

@@ -174,15 +174,19 @@ html[data-app="futsal"] {
   --color-ring:         var(--color-primary);
 }
 
-/* Billiards -- cue-club oxblood #8a3324, brass accent. */
+/* Billiards -- CueX navy #202b47 and gold #c4a75e, both from the logo.
+   -dark is the exact logo navy, for brand surfaces. -primary is a brighter
+   step of it: the logo navy is so close to body text that links and selected
+   items would not read as interactive. Gold is 2.3:1 on white, so it goes on
+   navy or under navy text, never as ink on a light surface. */
 html[data-app="billiards"] {
-  --color-primary:      oklch(0.43 0.120 33);
-  --color-primary-dark: oklch(0.32 0.095 33);
-  --color-primary-soft: oklch(0.95 0.030 33);
+  --color-primary:      oklch(0.41 0.105 264);
+  --color-primary-dark: #202b47;
+  --color-primary-soft: oklch(0.95 0.018 264);
   --color-on-primary:   #ffffff;
-  --color-accent:       oklch(0.72 0.105 82);
-  --color-accent-soft:  oklch(0.95 0.040 82);
-  --color-on-accent:    #1a1408;
+  --color-accent:       #c4a75e;
+  --color-accent-soft:  oklch(0.95 0.035 88);
+  --color-on-accent:    #202b47;
   --color-ring:         var(--color-primary);
 }
 
