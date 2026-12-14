@@ -19,6 +19,7 @@ function session(overrides: Partial<Session> & { createdAt: string; total: numbe
     stationId: "tv1",
     stationName: "TV 1",
     tier: "PS4",
+    isCounterSale: false,
     ratePerHour: 3000,
     soldPricing: null,
     minutes: 60,

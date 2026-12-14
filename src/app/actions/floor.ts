@@ -144,3 +144,51 @@ export async function recordSessionAction(
     ? { ok: true, earned: { points: attach.points ?? 0, customerName: attach.customer.name } }
     : { ok: true };
 }
+
+/**
+ * A counter sale: snacks and drinks for someone who is not playing. No
+ * station, no time, no customer, no payment method (client decision, same as
+ * CueX billiards).
+ *
+ * Only product ids and quantities are sent. game.record_counter_sale prices
+ * the lines from the database, refuses anything without a stock count or
+ * beyond what is on the shelf, and takes the items off stock in the same
+ * transaction.
+ */
+export async function recordCounterSaleAction(input: {
+  items: { productId: string; qty: number }[];
+  label: string | null;
+}): Promise<ActionResult & { total?: number }> {
+  const items = input.items.filter((i) => i.qty > 0);
+  if (items.length === 0) return { ok: false, message: "Add at least one item." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("record_counter_sale", {
+    p_items: items,
+    p_label: input.label,
+  });
+
+  if (error) {
+    console.error("[floor] record_counter_sale failed", {
+      itemCount: items.length,
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+    });
+    const message =
+      error.code === "22023"
+        ? "Add at least one item."
+        : error.code === "42501"
+          ? "This account is not allowed to record sales for the game shop."
+          : explain(error.code, error.message);
+    return { ok: false, message };
+  }
+
+  revalidatePath("/floor");
+  revalidatePath("/reports");
+  revalidatePath("/products");
+
+  const total = Number((data as { total?: number } | null)?.total);
+  return { ok: true, total: Number.isFinite(total) ? total : undefined };
+}

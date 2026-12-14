@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, ShoppingBag } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { StationTile } from "@/components/station/StationTile";
 import { RecordSessionModal } from "@/components/session/RecordSessionModal";
+import { CounterSaleModal } from "@/components/session/CounterSaleModal";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { useAutoRefresh } from "@/lib/hooks/useAutoRefresh";
 import { useT } from "@/i18n";
@@ -33,6 +34,7 @@ export function FloorBoard({
   const [query, setQuery] = useState("");
   const [recordFor, setRecordFor] = useState<string | null>(null);
   const [recordOpen, setRecordOpen] = useState(false);
+  const [counterOpen, setCounterOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -66,6 +68,14 @@ export function FloorBoard({
             />
           </div>
           <button
+            onClick={() => setCounterOpen(true)}
+            aria-label={t("cs.button")}
+            className="flex items-center gap-2 bg-surface border border-line text-text rounded-md px-3 sm:px-4 py-[10px] text-sm font-semibold whitespace-nowrap hover:border-line-strong transition-colors"
+          >
+            <ShoppingBag size={15} className="flex-none" />
+            <span className="hidden sm:inline">{t("cs.button")}</span>
+          </button>
+          <button
             onClick={() => openRecord(null)}
             className="flex items-center gap-2 bg-accent text-white rounded-md px-3 sm:px-4 py-[11px] text-sm font-semibold whitespace-nowrap hover:bg-accent-strong transition-colors"
           >
@@ -93,6 +103,8 @@ export function FloorBoard({
           ))}
         </div>
       </div>
+
+      {counterOpen && <CounterSaleModal products={products} onClose={() => setCounterOpen(false)} />}
 
       {recordOpen && (
         <RecordSessionModal

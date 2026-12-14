@@ -38,6 +38,8 @@ export const SPECS: TableSpec[] = [
       { key: "started_at", header: "Started At", width: 24 },
       { key: "ended_at", header: "Ended At", width: 24 },
       { key: "station_name", header: "Station", width: 12 },
+      // true = counter sale: snacks only, no station, tier or time.
+      { key: "is_counter_sale", header: "Counter Sale", width: 13 },
       { key: "tier", header: "Tier", width: 8 },
       { key: "rate_per_hour", header: "Rate / hr", width: 12 },
       { key: "minutes", header: "Minutes", width: 10 },

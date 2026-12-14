@@ -123,11 +123,13 @@ export function SessionTable({
             )}
           </div>
           <span className="flex items-center gap-2 min-w-0">
-            <span className="truncate">{s.stationName}</span>
-            <TierBadge tier={s.tier} />
+            <span className="truncate">{s.isCounterSale ? t("cs.row") : s.stationName}</span>
+            {s.tier && <TierBadge tier={s.tier} />}
           </span>
           <div className="flex items-center justify-between gap-3 md:contents">
-            <span className="tabular-nums md:text-right">{formatDuration(s.minutes)}</span>
+            <span className="tabular-nums md:text-right">
+              {s.isCounterSale ? fill(t("cs.itemsCount"), { n: itemCount(s) }) : formatDuration(s.minutes)}
+            </span>
             <span className="tabular-nums text-text-secondary md:text-right">
               {s.snacksTotal ? formatMMK(s.snacksTotal) : "—"}
             </span>
@@ -303,7 +305,9 @@ function ReceiptModal({
           ? await correctSessionAction(session.id, typedMinutes, reason)
           : mode === "snacks"
             ? await editSessionSnacksAction(session.id, buildSnackChanges(), reason)
-            : await voidSessionAction(session.id, reason, returnSnacks);
+            : // A counter sale is only snacks: cancelling it always returns them
+              // (the database enforces this too).
+              await voidSessionAction(session.id, reason, session.isCounterSale || returnSnacks);
       if (r.ok) onClose();
       else setError(r.message ?? "Could not change the session.");
     });
@@ -318,8 +322,8 @@ function ReceiptModal({
       >
         <div className="flex items-center justify-between p-4 sm:p-[18px] px-4 sm:px-[22px] border-b border-line-faint">
           <div className="flex items-center gap-2">
-            <span className="text-lg font-bold">{session.stationName}</span>
-            <TierBadge tier={session.tier} />
+            <span className="text-lg font-bold">{session.isCounterSale ? t("cs.row") : session.stationName}</span>
+            {session.tier && <TierBadge tier={session.tier} />}
           </div>
           <button onClick={onClose} className="text-text-muted hover:text-text" aria-label={t("common.close")}>
             <X size={18} />
@@ -327,11 +331,15 @@ function ReceiptModal({
         </div>
         <div className="p-[22px] flex flex-col gap-3">
           <div className="text-xs text-text-muted">{formatDateTime(session.createdAt)}</div>
-          <Row
-            label={`${t("reports.playtime")} · ${formatDuration(session.minutes)} · ${formatMMK(session.ratePerHour)}/hr`}
-            value={formatMMK(session.playtimeTotal)}
-          />
-          {session.chargedMinutes !== session.minutes && (
+          {session.isCounterSale ? (
+            <div className="text-xs text-text-secondary">{t("cs.noTime")}</div>
+          ) : (
+            <Row
+              label={`${t("reports.playtime")} · ${formatDuration(session.minutes)} · ${formatMMK(session.ratePerHour)}/hr`}
+              value={formatMMK(session.playtimeTotal)}
+            />
+          )}
+          {!session.isCounterSale && session.chargedMinutes !== session.minutes && (
             <div className="text-2xs text-text-muted -mt-1.5">
               {fill(t("reports.chargedAs"), { m: formatDuration(session.chargedMinutes) })}
             </div>
@@ -429,7 +437,12 @@ function ReceiptModal({
                 pending={pending}
                 workingLines={workingLines}
                 newLines={newLines}
-                products={products}
+                products={
+                  // A counter sale only ever sells counted, in-stock items.
+                  session.isCounterSale
+                    ? products.filter((p) => p.stock !== null && p.stock > 0)
+                    : products
+                }
                 onStepLine={stepLine}
                 onStepNewLine={stepNewLine}
                 onAddProduct={addProduct}
@@ -462,9 +475,10 @@ function ReceiptModal({
             {mode === "cancel" && (
               <div className="text-2xs text-status-expired-ink mt-1.5">
                 {t("reports.cancelNote")}
+                {session.isCounterSale && <> {t("cs.cancelReturns")}</>}
               </div>
             )}
-            {mode === "cancel" && session.orders.length > 0 && (
+            {mode === "cancel" && session.orders.length > 0 && !session.isCounterSale && (
               <label className="flex items-start gap-2 mt-3 text-xs text-text-secondary">
                 <input
                   type="checkbox"
@@ -510,7 +524,7 @@ function ReceiptModal({
 
         {(canCorrect || canVoid) && !session.voidReason && !mode && (
           <div className="px-[22px] pb-4 flex items-center gap-4">
-            {canCorrect && (
+            {canCorrect && !session.isCounterSale && (
               <button
                 onClick={() => open("fix")}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"
@@ -715,4 +729,9 @@ function Row({ label, value, muted = false }: { label: string; value: string; mu
       <span className="tabular-nums flex-none">{value}</span>
     </div>
   );
+}
+
+/** How many items a counter sale holds, shown where a session shows its time. */
+function itemCount(s: Session): number {
+  return s.orders.reduce((n, o) => n + o.qty, 0);
 }

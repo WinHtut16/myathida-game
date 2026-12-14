@@ -162,7 +162,13 @@ export interface Session {
   id: string;
   stationId: string;
   stationName: string; // snapshot (station may be renamed later)
-  tier: Tier;
+  /** Null only on a counter sale, which has no station. */
+  tier: Tier | null;
+  /**
+   * A counter sale: snacks/drinks only, no station, no time, no customer, no
+   * payment method (game-counter-sale-migration.sql).
+   */
+  isCounterSale: boolean;
   ratePerHour: number; // snapshot
   /**
    * The full pricing curve + blocking rule in effect when this session's

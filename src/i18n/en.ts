@@ -79,6 +79,20 @@ export const en = {
   "record.save": "Save session",
   "record.saving": "Saving…",
 
+  "cs.button": "Counter sale",
+  "cs.title": "Counter sale",
+  "cs.subtitle": "Snacks and drinks for a customer who is not playing. No station, no time charge.",
+  "cs.items": "Items in stock",
+  "cs.left": "{n} left",
+  "cs.none": "Nothing is in stock. Set a stock count on the Snacks page first.",
+  "cs.save": "Save sale",
+  "cs.toast": "Counter sale recorded",
+  "cs.row": "Counter sale",
+  "cs.itemsCount": "{n} items",
+  "cs.noTime": "Counter sale. There is no station time on it.",
+  "cs.count": "{n} counter sales",
+  "cs.cancelReturns": "Its items go back into stock.",
+
   // history
   "history.title": "Session History",
   "history.today": "Today",

@@ -8,6 +8,7 @@ import { ColumnChart, RankedBars, StationTimeline } from "@/components/reports/c
 import { StatTile } from "@/components/reports/StatTile";
 import { SessionTable } from "@/components/reports/SessionTable";
 import { formatMMK } from "@/lib/format";
+import { fill } from "@/lib/ui";
 import { getT } from "@/i18n/server";
 import type { MessageKey } from "@/i18n";
 
@@ -211,6 +212,8 @@ function Body({
           t={t}
           label={t("reports.sessions")}
           value={String(totals.sessions)}
+          // Counter sales are not sessions; their count rides alongside.
+          unit={totals.counterSales ? `+ ${fill(t("cs.count"), { n: totals.counterSales })}` : undefined}
           current={totals.sessions}
           previous={previous?.sessions ?? null}
         />
@@ -278,7 +281,7 @@ function Body({
 
       <SessionTable
         sessions={sessions.slice(0, RECENT_TAIL)}
-        total={totals.sessions}
+        total={totals.sessions + totals.counterSales}
         staffNames={staffNames}
         canCorrect={canCorrect}
         canVoid={canVoid}

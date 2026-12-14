@@ -44,7 +44,9 @@ const PERIOD_DAYS: Record<Period, number | null> = {
 
 export interface Totals {
   revenue: number;
+  /** Station sessions only. Counter sales are counted in counterSales. */
   sessions: number;
+  counterSales: number;
   playtime: number;
   snacks: number;
   avgPerSession: number;
@@ -100,13 +102,14 @@ export const RECENT_TAIL = 20;
  * shapes for the same `Session`.
  */
 const SESSION_SELECT =
-  "id,station_id,station_name,tier,rate_per_hour,sold_pricing,minutes,charged_minutes,playtime_total,snacks_total,total,label,created_by,created_at,void_reason,voided_at,status,started_at,ended_at,payment_method,waived_minutes,original_minutes,original_charged_minutes,original_total,correction_reason,corrected_at,original_snacks_total,snack_edit_reason,snack_edited_at,order_lines(id,product_id,product_name,qty,unit_price,line_total)";
+  "id,station_id,station_name,tier,is_counter_sale,rate_per_hour,sold_pricing,minutes,charged_minutes,playtime_total,snacks_total,total,label,created_by,created_at,void_reason,voided_at,status,started_at,ended_at,payment_method,waived_minutes,original_minutes,original_charged_minutes,original_total,correction_reason,corrected_at,original_snacks_total,snack_edit_reason,snack_edited_at,order_lines(id,product_id,product_name,qty,unit_price,line_total)";
 
 interface SessionRow {
   id: string;
   station_id: string | null;
   station_name: string;
-  tier: Tier;
+  tier: Tier | null;
+  is_counter_sale: boolean | null;
   rate_per_hour: number;
   sold_pricing: unknown;
   minutes: number;
@@ -156,6 +159,7 @@ function mapSessionRow(r: SessionRow): Session {
     stationId: r.station_id ?? "",
     stationName: r.station_name,
     tier: r.tier,
+    isCounterSale: r.is_counter_sale === true,
     ratePerHour: Number(r.rate_per_hour),
     soldPricing: mapSoldPricing(r.sold_pricing),
     minutes: r.minutes,
@@ -231,19 +235,25 @@ function describeSessionsError(error: {
 }
 
 function emptyTotals(): Totals {
-  return { revenue: 0, sessions: 0, playtime: 0, snacks: 0, avgPerSession: 0 };
+  return { revenue: 0, sessions: 0, counterSales: 0, playtime: 0, snacks: 0, avgPerSession: 0 };
 }
 
 function totalsOf(rows: Session[]): Totals {
   const revenue = rows.reduce((n, s) => n + s.total, 0);
   const playtime = rows.reduce((n, s) => n + s.playtimeTotal, 0);
   const snacks = rows.reduce((n, s) => n + s.snacksTotal, 0);
+  // Revenue, playtime and snacks include counter sales. The session count and
+  // the average are for station sessions only: a 2,000 MMK can of Coke is not
+  // a session and would drag the average per session down.
+  const stationRows = rows.filter((s) => !s.isCounterSale);
+  const stationRevenue = stationRows.reduce((n, s) => n + s.total, 0);
   return {
     revenue,
-    sessions: rows.length,
+    sessions: stationRows.length,
+    counterSales: rows.length - stationRows.length,
     playtime,
     snacks,
-    avgPerSession: rows.length ? Math.round(revenue / rows.length) : 0,
+    avgPerSession: stationRows.length ? Math.round(stationRevenue / stationRows.length) : 0,
   };
 }
 
@@ -312,6 +322,7 @@ export async function getReports(period: Period): Promise<ReportsResult> {
 
   const stationMap = new Map<string, number>();
   for (const s of current) {
+    if (s.isCounterSale) continue; // not a station
     stationMap.set(s.stationName, (stationMap.get(s.stationName) ?? 0) + s.total);
   }
   const byStation: Bucket[] = [...stationMap.entries()]
@@ -503,6 +514,8 @@ export async function getStationTimeline(day: string): Promise<StationTimelineRe
       // A corrected session is zeroed out and re-recorded, so its original
       // span would double-count played time if left in.
       .is("voided_at", null)
+      // A counter sale has no station and no time, so it has no place here.
+      .eq("is_counter_sale", false)
       .or(filter),
   ]);
 
