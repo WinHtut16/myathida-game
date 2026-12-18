@@ -215,6 +215,10 @@ export interface Session {
   originalSnacksTotal: number | null;
   snackEditReason: string | null;
   snackEditedAt: string | null;
+  /** Who earned this session's points. Null = nobody was added. */
+  customer: SessionCustomer | null;
+  /** Points the session gave, from its charged minutes and frozen rule. */
+  pointsEarned: number;
 }
 
 /**

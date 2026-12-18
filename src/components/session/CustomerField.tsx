@@ -21,10 +21,16 @@ export function CustomerField({
   sessionId,
   customer,
   pointRule,
+  remind = false,
+  onDraftChange,
 }: {
   sessionId: string;
   customer: SessionCustomer | null | undefined;
   pointRule: PointRule | null;
+  /** Taking payment: point out that nobody has been added yet. */
+  remind?: boolean;
+  /** The number typed so far, so closing can save one staff forgot to Add. */
+  onDraftChange?: (phone: string) => void;
 }) {
   const { t } = useT();
   const [phone, setPhone] = useState("");
@@ -40,15 +46,23 @@ export function CustomerField({
       }
       setError(null);
       setPhone("");
+      onDraftChange?.("");
     });
 
   const on = pointRule?.isActive && pointRule.pointsPerBlock > 0;
+  const reminding = remind && on && !customer;
 
   return (
     <div className="mt-5 border-t border-line pt-4">
       <div className="text-2xs font-semibold uppercase tracking-wide text-text-muted mb-1.5">
         {t("points.customer")}
       </div>
+
+      {reminding && (
+        <p className="rounded-md border border-status-warn-bd bg-status-warn-bg text-status-warn-ink px-3 py-2 text-xs font-medium mt-0 mb-2">
+          {t("points.remind")}
+        </p>
+      )}
 
       {customer ? (
         <div className="flex items-center justify-between gap-2 border border-line rounded-md px-3 py-2">
@@ -79,7 +93,10 @@ export function CustomerField({
             inputMode="tel"
             autoComplete="off"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              onDraftChange?.(e.target.value);
+            }}
             placeholder={t("points.phonePlaceholder")}
             className="flex-1 min-w-0 bg-surface border border-line rounded-md px-3 py-2 text-sm text-text outline-none focus:border-accent tabular-nums"
           />

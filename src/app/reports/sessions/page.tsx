@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, TriangleAlert } from "lucide-reac
 import { AppShell } from "@/components/layout/AppShell";
 import { SessionTable } from "@/components/reports/SessionTable";
 import { getSessionHistory, type SessionHistoryFilters } from "@/lib/data/reports";
+import { getPointRule } from "@/lib/data/catalogue";
 import { getCurrentUser } from "@/lib/data/session";
 import { getT } from "@/i18n/server";
 import { fill } from "@/lib/ui";
@@ -48,10 +49,11 @@ export default async function SessionHistoryPage({
     page: Math.max(1, Number(one("page")) || 1),
   };
 
-  const [data, { t }, user] = await Promise.all([
+  const [data, { t }, user, pointRule] = await Promise.all([
     getSessionHistory(filters),
     getT(),
     getCurrentUser(),
+    getPointRule(),
   ]);
 
   if (!data.ok) {
@@ -108,6 +110,7 @@ export default async function SessionHistoryPage({
           staffNames={staffNames}
           canCorrect={!!user}
           canVoid={user?.isSuperadmin ?? false}
+          pointsOn={pointRule.ok && !!pointRule.data?.isActive}
           products={products}
           scroll={false}
           emptyLabel={hasFilters ? t("reports.noMatches") : t("reports.noneRecorded")}

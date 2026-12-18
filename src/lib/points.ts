@@ -38,6 +38,17 @@ export function mapTierPoints(rows: unknown): Partial<Record<Tier, number>> {
   return out;
 }
 
+/** How long any staff member may add a missing customer to a finished session. */
+export const LATE_CUSTOMER_DAYS = 7;
+
+/**
+ * Is a finished session still open for staff to add its missing customer?
+ * Display only: game.set_session_customer() enforces the same 7 days.
+ */
+export function withinLateWindow(finishedAt: string, now: number = Date.now()): boolean {
+  return now - new Date(finishedAt).getTime() < LATE_CUSTOMER_DAYS * 86_400_000;
+}
+
 /** 09xxxxxxx shown as 09•••••1234 on shared screens. */
 export function maskPhone(phone: string): string {
   return phone.length > 6 ? `${phone.slice(0, 2)}•••••${phone.slice(-4)}` : phone;

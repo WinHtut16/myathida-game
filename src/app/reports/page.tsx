@@ -3,6 +3,7 @@ import { TriangleAlert, ChevronLeft, ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { getReports, getStationTimeline, isPeriod, RECENT_TAIL, type Period, type ReportsData, type StationTimelineResult } from "@/lib/data/reports";
 import { yangonDay } from "@/lib/data/yangon";
+import { getPointRule } from "@/lib/data/catalogue";
 import { getCurrentUser } from "@/lib/data/session";
 import { ColumnChart, RankedBars, StationTimeline } from "@/components/reports/charts";
 import { StatTile } from "@/components/reports/StatTile";
@@ -41,11 +42,12 @@ export default async function ReportsPage({
   const today = yangonDay(new Date().toISOString());
   const day = isValidDay(params.day) && params.day! <= today ? params.day! : today;
 
-  const [data, timeline, { t }, user] = await Promise.all([
+  const [data, timeline, { t }, user, pointRule] = await Promise.all([
     getReports(period),
     getStationTimeline(day),
     getT(),
     getCurrentUser(),
+    getPointRule(),
   ]);
 
   if (!data.ok) {
@@ -77,6 +79,7 @@ export default async function ReportsPage({
         t={t}
         canCorrect={!!user}
         canVoid={user?.isSuperadmin ?? false}
+        pointsOn={pointRule.ok && !!pointRule.data?.isActive}
       />
     </AppShell>
   );
@@ -171,6 +174,7 @@ function Body({
   t,
   canCorrect,
   canVoid,
+  pointsOn,
 }: {
   data: ReportsData;
   timeline: StationTimelineResult;
@@ -180,6 +184,7 @@ function Body({
   t: T;
   canCorrect: boolean;
   canVoid: boolean;
+  pointsOn: boolean;
 }) {
   const { totals, previous, byDay, byHour, byStation, topSnacks, sessions, staffNames, products } =
     data;
@@ -285,6 +290,7 @@ function Body({
         staffNames={staffNames}
         canCorrect={canCorrect}
         canVoid={canVoid}
+        pointsOn={pointsOn}
         products={products}
         viewAllHref="/reports/sessions"
       />

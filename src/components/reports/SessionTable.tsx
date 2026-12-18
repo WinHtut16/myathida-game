@@ -5,12 +5,14 @@ import { useState, useTransition } from "react";
 import { Receipt, X, TriangleAlert, Undo2, ArrowRight, Plus, Minus, Trash2 } from "lucide-react";
 import { correctSessionAction, editSessionSnacksAction, voidSessionAction } from "@/app/actions/sessions";
 import type { SnackEditChange } from "@/app/actions/sessions";
+import { LateCustomer } from "@/components/reports/LateCustomer";
 import { TierBadge } from "@/components/station/TierBadge";
 import { formatDateTime, formatDuration, formatMMK, formatMMKUnit } from "@/lib/format";
 import type { Locale, Product, Session } from "@/lib/types";
 import type { MessageKey } from "@/i18n";
 import { previewCorrection } from "@/lib/pricing";
 import { localizedName, useT } from "@/i18n";
+import { withinLateWindow } from "@/lib/points";
 import { fill } from "@/lib/ui";
 
 /**
@@ -24,6 +26,7 @@ export function SessionTable({
   staffNames,
   canCorrect = false,
   canVoid = false,
+  pointsOn = false,
   scroll = true,
   viewAllHref,
   emptyLabel,
@@ -38,6 +41,8 @@ export function SessionTable({
   canCorrect?: boolean;
   /** Cancelling a session outright (zeroes it). Superadmin-only. */
   canVoid?: boolean;
+  /** The shop's points switch. Off = no "No customer" tags and nothing to add. */
+  pointsOn?: boolean;
   /** Cap the body height and let it scroll — the dashboard's short tail.
       The full-history page owns its own paging, so it turns this off. */
   scroll?: boolean;
@@ -121,6 +126,13 @@ export function SessionTable({
                 {t("reports.corrected")} · {s.voidReason}
               </div>
             )}
+            {/* Only while any staff member can still fix it from the receipt. */}
+            {pointsOn && canCorrect && !s.customer && !s.voidReason && !s.isCounterSale &&
+              withinLateWindow(s.endedAt ?? s.createdAt) && (
+                <span className="inline-block mt-1 rounded-full bg-status-warn-bg text-status-warn-ink px-2 py-0.5 text-2xs font-semibold">
+                  {t("points.none")}
+                </span>
+              )}
           </div>
           <span className="flex items-center gap-2 min-w-0">
             <span className="truncate">{s.isCounterSale ? t("cs.row") : s.stationName}</span>
@@ -157,6 +169,7 @@ export function SessionTable({
           session={receipt}
           canCorrect={canCorrect}
           canVoid={canVoid}
+          pointsOn={pointsOn}
           products={products}
           onClose={() => setReceipt(null)}
         />
@@ -189,6 +202,7 @@ function ReceiptModal({
   session,
   canCorrect,
   canVoid,
+  pointsOn,
   products,
   onClose,
 }: {
@@ -196,6 +210,7 @@ function ReceiptModal({
   products: Product[];
   canCorrect: boolean;
   canVoid: boolean;
+  pointsOn: boolean;
   onClose: () => void;
 }) {
   const { t, locale } = useT();
@@ -383,6 +398,10 @@ function ReceiptModal({
             })}
             {session.snackEditReason ? ` · ${session.snackEditReason}` : ""}
           </div>
+        )}
+
+        {canCorrect && !mode && !session.voidReason && !session.isCounterSale && (
+          <LateCustomer session={session} isSuperadmin={canVoid} pointsOn={pointsOn} onDone={onClose} />
         )}
 
         {mode && (

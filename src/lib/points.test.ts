@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapPointRule, mapTierPoints, maskPhone, pointsFor } from "./points";
+import { mapPointRule, mapTierPoints, maskPhone, pointsFor, withinLateWindow } from "./points";
 
 const rule = { blockMinutes: 60, pointsPerBlock: 10, isActive: true };
 
@@ -62,5 +62,15 @@ describe("mapTierPoints - client rule 2026-11-11", () => {
     expect(pointsFor(30, ps4)).toBe(0);
     expect(pointsFor(60, ps4)).toBe(3);
     expect(pointsFor(119, ps4)).toBe(3);
+  });
+});
+
+describe("withinLateWindow", () => {
+  const now = Date.parse("2026-12-18T10:00:00Z");
+  it("is open just under 7 days after the session", () => {
+    expect(withinLateWindow("2026-12-11T10:00:01Z", now)).toBe(true);
+  });
+  it("is closed from 7 days on", () => {
+    expect(withinLateWindow("2026-12-11T10:00:00Z", now)).toBe(false);
   });
 });

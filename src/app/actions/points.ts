@@ -109,6 +109,22 @@ export async function clearHistoryAction(ids: string[]): Promise<PointsActionRes
   return { ok: true, removed: Number(data ?? 0) };
 }
 
+/**
+ * One REGISTERED customer by full phone number, with or without points here.
+ * The database accepts an exact number only, so staff cannot browse people
+ * who never came to this shop.
+ */
+export async function findCustomerAction(
+  phone: string,
+): Promise<PointsActionResult & { customer?: { id: string; name: string; phone: string } }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.schema("public").rpc("find_customer_by_phone", { p_phone: phone.trim() });
+  if (error) return fail("find_customer_by_phone", error);
+  const row = (data as { id: string; username: string | null; phone: string | null }[] | null)?.[0];
+  if (!row) return { ok: false, message: "No customer is registered with that phone number. Ask them to sign up first." };
+  return { ok: true, customer: { id: row.id, name: row.username ?? "", phone: row.phone ?? "" } };
+}
+
 export async function adjustPointsAction(
   customerId: string,
   delta: number,

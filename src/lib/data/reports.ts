@@ -7,6 +7,7 @@ import { YANGON_OFFSET_MIN, yangonDay, yangonDayStart } from "./yangon";
 import { buildTimeline, type TimelineData } from "@/lib/timeline";
 import { bucketByDay, bucketByHour, type Bucket } from "@/lib/report-buckets";
 import { mapSoldPricing } from "@/lib/pricing";
+import { mapPointRule, pointsFor } from "@/lib/points";
 import type { OrderLine, Product, Session, Tier } from "@/lib/types";
 
 /**
@@ -102,7 +103,7 @@ export const RECENT_TAIL = 20;
  * shapes for the same `Session`.
  */
 const SESSION_SELECT =
-  "id,station_id,station_name,tier,is_counter_sale,rate_per_hour,sold_pricing,minutes,charged_minutes,playtime_total,snacks_total,total,label,created_by,created_at,void_reason,voided_at,status,started_at,ended_at,payment_method,waived_minutes,original_minutes,original_charged_minutes,original_total,correction_reason,corrected_at,original_snacks_total,snack_edit_reason,snack_edited_at,order_lines(id,product_id,product_name,qty,unit_price,line_total)";
+  "id,station_id,station_name,tier,is_counter_sale,rate_per_hour,sold_pricing,minutes,charged_minutes,playtime_total,snacks_total,total,label,created_by,created_at,void_reason,voided_at,status,started_at,ended_at,payment_method,waived_minutes,original_minutes,original_charged_minutes,original_total,correction_reason,corrected_at,original_snacks_total,snack_edit_reason,snack_edited_at,customer_id,customer_name,customer_phone,points_rule,order_lines(id,product_id,product_name,qty,unit_price,line_total)";
 
 interface SessionRow {
   id: string;
@@ -130,6 +131,10 @@ interface SessionRow {
   original_snacks_total: number | null;
   snack_edit_reason: string | null;
   snack_edited_at: string | null;
+  customer_id: string | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  points_rule: unknown;
   order_lines: {
     id: string;
     product_id: string | null;
@@ -181,6 +186,11 @@ function mapSessionRow(r: SessionRow): Session {
     originalSnacksTotal: r.original_snacks_total === null ? null : Number(r.original_snacks_total),
     snackEditReason: r.snack_edit_reason,
     snackEditedAt: r.snack_edited_at,
+    customer: r.customer_id
+      ? { id: r.customer_id, name: r.customer_name ?? "", phone: r.customer_phone ?? "" }
+      : null,
+    pointsEarned:
+      r.customer_id && !r.void_reason ? pointsFor(r.charged_minutes, mapPointRule(r.points_rule)) : 0,
     // Reports only ever show closed rows (both readers filter on status), but
     // the type carries these so a screen that wants to say "paid by KBZPay" or
     // "50 min waived" does not need a second query for it.

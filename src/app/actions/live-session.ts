@@ -191,6 +191,9 @@ export async function setSessionCustomerAction(
   }
 
   revalidateSession(sessionId);
+  // Also used on finished sessions, from the history receipt.
+  revalidatePath("/reports", "layout");
+  revalidatePath("/points", "layout");
   const r = data as { customer_id: string | null; username: string | null; phone: string | null; points: number };
   return {
     ok: true,

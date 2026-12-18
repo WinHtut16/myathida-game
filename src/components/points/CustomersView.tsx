@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronRight, Search, Users } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FindCustomer } from "@/components/points/FindCustomer";
 import { useT } from "@/i18n";
 import { formatDateTime } from "@/lib/format";
 import type { LoyaltyCustomerRow } from "@/lib/types";
@@ -33,6 +34,8 @@ export function CustomersView({
 
   return (
     <>
+      <FindCustomer />
+
       <form method="get" className="flex gap-2 max-w-[460px]">
         <div className="relative flex-1">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />

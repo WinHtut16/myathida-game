@@ -44,6 +44,8 @@ function session(overrides: Partial<Session> & { createdAt: string; total: numbe
     originalSnacksTotal: null,
     snackEditReason: null,
     snackEditedAt: null,
+    customer: null,
+    pointsEarned: 0,
     ...overrides,
   };
 }

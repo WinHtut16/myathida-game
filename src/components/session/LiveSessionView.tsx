@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import {
   addSessionItemAction,
   cancelSessionAction,
+  setSessionCustomerAction,
   closeSessionAction,
   removeSessionItemAction,
 } from "@/app/actions/live-session";
@@ -42,6 +43,7 @@ export function LiveSessionView({
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [waive, setWaive] = useState(false);
   const [reason, setReason] = useState("");
+  const [phoneDraft, setPhoneDraft] = useState("");
   const [isPending, startTransition] = useTransition();
 
   // Someone else may add a snack from the other phone. Same stand-in for
@@ -62,6 +64,17 @@ export function LiveSessionView({
 
   const close = () =>
     startTransition(async () => {
+      // A phone typed but never "Added" is a customer about to lose points:
+      // add them first. A wrong number stops here, before any money moves;
+      // clearing the box skips it.
+      if (phoneDraft.trim() && !session.customer) {
+        const attach = await setSessionCustomerAction(session.id, phoneDraft);
+        if (!attach.ok) {
+          if (attach.message) setError(attach.message);
+          return;
+        }
+        setPhoneDraft("");
+      }
       const result = await closeSessionAction(session.id, method, waive ? 1 : 0);
       if (!result.ok) {
         if (result.message) setError(result.message);
@@ -110,7 +123,13 @@ export function LiveSessionView({
           <section className="bg-surface border border-line rounded-xl shadow-card p-5">
             <LiveBill session={session} pricing={pricing} waive={waive} />
 
-            <CustomerField sessionId={session.id} customer={session.customer} pointRule={pointRule} />
+            <CustomerField
+              sessionId={session.id}
+              customer={session.customer}
+              pointRule={pointRule}
+              remind={pane === "close"}
+              onDraftChange={setPhoneDraft}
+            />
 
             {pane === "none" && (
               <div className="mt-5 flex flex-col sm:flex-row gap-2">
